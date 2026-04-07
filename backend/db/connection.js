@@ -1,18 +1,21 @@
 const { Pool } = require("pg");
 
-const connectionString =
-  process.env.DATABASE_URL ||
-  "postgres://postgres:postgres@localhost:5432/inventory_db";
+if (!process.env.DATABASE_URL) {
+  console.error("DATABASE_URL is not set in environment");
+  process.exit(1);
+}
 
 const pool = new Pool({
-  connectionString,
-  ssl: process.env.DATABASE_URL
-    ? { rejectUnauthorized: false }
-    : false
+  connectionString: process.env.DATABASE_URL,
+  ssl: {
+    rejectUnauthorized: false
+  }
 });
 
 const initializeDatabase = async () => {
   try {
+    await pool.query("SELECT 1"); // test connection
+
     await pool.query(`
       CREATE TABLE IF NOT EXISTS suppliers (
         id SERIAL PRIMARY KEY,
@@ -32,24 +35,11 @@ const initializeDatabase = async () => {
       );
     `);
 
-    await pool.query(
-      "CREATE INDEX IF NOT EXISTS idx_supplier_id ON inventory(supplier_id);"
-    );
-    await pool.query(
-      "CREATE INDEX IF NOT EXISTS idx_product_name ON inventory(product_name);"
-    );
-    await pool.query(
-      "CREATE INDEX IF NOT EXISTS idx_category ON inventory(category);"
-    );
-
     console.log("Database initialized");
   } catch (err) {
-    console.error("DB Init Error:", err.message);
+    console.error("DB Init Error FULL:", err);
     throw err;
   }
 };
 
-module.exports = {
-  pool,
-  initializeDatabase
-};
+module.exports = { pool, initializeDatabase };
